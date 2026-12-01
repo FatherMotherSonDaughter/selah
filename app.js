@@ -5,7 +5,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const icon=n=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||ICONS.check}</svg>`;
 
 /* colours — docs/03-design-system.md */
-const C={R:'#CC1612',O:'#F29200',Y:'#F5CB00',G:'#5BBA59',B:'#249FD4',V:'#652482'};
+const C={R:'#F0A39C',O:'#F6BF86',Y:'#F1D77E',G:'#A7D39C',B:'#9DC6E8',V:'#C0ADDF'}; /* soft pastels (Nov 19) */
+const INK='#0B0B0B',DANGER='#CC1612';
 const CAT_NAMES={R:'People',O:'Routine & health',Y:'Errands',G:'Faith',B:'Work',V:'Trips'};
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const rgba=(h,a)=>`rgba(${rgb(h).join(',')},${a})`;
@@ -53,10 +54,10 @@ function row(t,d,o={}){
  const c=C[t.cat]||C.Y,done=isDone(t,d),u=t.urgent&&!done;
  const tm=o.tm!=null?o.tm:(t.time?(t.by?'by ':'')+fmtT(t.time,o.ampm):'');
  const sub=o.sub||(t.repeat?{daily:'Every day',weekly:'Every '+WD[fromYmd(t.date).getDay()],monthly:'Every month',yearly:'Every year'}[t.repeat]:'');
- const bStyle=u?`background:${c};color:#fff`:`color:${txt(c)}`;
- const icStyle=u?'background:rgba(255,255,255,.25);color:#fff':`background:${c};color:${lum(c)>.68?txt(c):'#fff'}`;
- return`<div class="rw" data-id="${t.id}" data-d="${d}"><div class="acts"><div class="l">${icon(done?'arrow-back-up':'check')}${done?'Not done':'Done'}</div><div class="r">${t.repeat?'':`<button data-a="later" style="background:#8a867e">${icon('clock')}Later</button>`}<button data-a="del" style="background:${C.R}">${icon('trash')}Delete</button></div></div>
- <div class="b${done?' done':''}" style="${bStyle}">${u?'':`<span class="tint" style="background:${rgba(c,.36)}"></span>`}<span class="ic" style="${icStyle}">${icon(t.icon)}</span><span class="tt">${esc(t.title)}${u?' 🔥':''}${sub?`<small>${esc(sub)}</small>`:''}</span><span class="tm">${esc(tm)}</span></div></div>`}
+ const bStyle=u?`background:${c}`:'';
+ const icStyle=u?'':`background:${c}`;
+ return`<div class="rw" data-id="${t.id}" data-d="${d}"><div class="acts"><div class="l">${icon(done?'arrow-back-up':'check')}${done?'Not done':'Done'}</div><div class="r">${t.repeat?'':`<button data-a="later" style="background:#5C5C5C">${icon('clock')}Later</button>`}<button data-a="del" style="background:${DANGER}">${icon('trash')}Delete</button></div></div>
+ <div class="b${done?' done':''}${u?' urg':''}" style="${bStyle}">${u?'':`<span class="tint" style="background:${rgba(c,.32)}"></span>`}<span class="ic" style="${icStyle}">${icon(t.icon)}</span><span class="ln"><span class="tt">${esc(t.title)}${sub?`<small>${esc(sub)}</small>`:''}</span><span class="tm">${u?'<span class="tag">Urgent</span>':''}${esc(tm)}</span></span></div></div>`}
 
 /* ---------- Today ---------- */
 function renderToday(){
@@ -71,7 +72,7 @@ function renderToday(){
  <div class="card"><p class="verse">“${esc(vt)}”</p><p class="ref">${esc(vr)} · ESV</p></div>
  <div class="sum"><b>${items.length?(left.length?left.length+' left':'All done'):'A clear day'}</b><span>${items.length?`of ${items.length}${nextTxt}`:'Type below to add something'}</span></div>`;
  if(overdue.length)h+=`<p class="lab">From before</p>`+overdue.map(t=>row(t,t.date,{tm:short(t.date)})).join('');
- for(const[name,f]of groups){const g=items.filter(f);if(g.length)h+=`<p class="lab">${name}</p>`+g.map(t=>row(t,d)).join('')}
+ for(const[name,f]of groups){const g=items.filter(f);if(g.length)h+=`<p class="lab"><span>${name}</span><span class="n">${g.length}</span></p>`+g.map(t=>row(t,d)).join('')}
  /* coming up: next birthdays and trips */
  const soon=[];for(let i=1;i<=30&&soon.length<3;i++){const dd=ymd(addDays(todayD(),i));for(const t of db.tasks)if((t.cat=='V'||['cake','gift'].includes(t.icon))&&occurs(t,dd)&&!soon.some(s=>s[0]==t)&&soon.length<3)soon.push([t,dd])}
  if(soon.length)h+=`<p class="lab">Coming up</p>`+soon.map(([t,dd])=>row(t,dd,{tm:short(dd)})).join('');
@@ -117,9 +118,9 @@ function renderMe(){
  <button class="mrow" id="imp">${icon('upload')}<span>Restore from a backup<small>Replaces what's in Selah now</small></span></button>
  <p class="note">Everything in Selah lives only on this phone. Save a backup now and then to Files or iCloud Drive.</p>
  <p class="lab">Recently deleted</p>
- ${del.length?del.map(t=>`<div class="mrow"><span class="ic" style="background:${C[t.cat]||C.Y};color:#fff">${icon(t.icon)}</span><span>${esc(t.title)}<small>${short(t.date)} · deleted ${ago(t.deletedAt)}</small></span><button class="tm" data-restore="${t.id}">Restore</button></div>`).join(''):'<p class="empty">Nothing deleted. Deleted things stay here for 30 days.</p>'}
+ ${del.length?del.map(t=>`<div class="mrow"><span class="ic" style="background:${C[t.cat]||C.Y}">${icon(t.icon)}</span><span>${esc(t.title)}<small>${short(t.date)} · deleted ${ago(t.deletedAt)}</small></span><button class="tm" data-restore="${t.id}">Restore</button></div>`).join(''):'<p class="empty">Nothing deleted. Deleted things stay here for 30 days.</p>'}
  <p class="lab">About</p>
- <p class="note">Selah · version 1 · works offline.<br>The rest of Me (about me, habits, Claude) comes once its design is drawn.<br>Scripture quotations are from the ESV® Bible, © 2001 by Crossway. Used by permission.</p>
+ <p class="note">Selah · version 1.1 · works offline.<br>The rest of Me (about me, habits, Claude) comes once its design is drawn.<br>Scripture quotations are from the ESV® Bible, © 2001 by Crossway. Used by permission.</p>
  <input type="file" id="impf" accept="application/json,.json" hidden>`;
  $('exp').onclick=exportBackup;$('imp').onclick=()=>$('impf').click();$('impf').onchange=importBackup}
 async function exportBackup(){
@@ -236,7 +237,7 @@ function render(){
  $('v-notes').classList.toggle('on',tab=='notes');$('v-me').classList.toggle('on',tab=='me');
  $('sw').innerHTML=icon(solo?'layout-sidebar-left-expand':'layout-sidebar-left-collapse');
  const lit=n=>wide&&inSplit?(n=='upcoming'||(n=='today'&&!solo)):n==tab;
- $('tb').innerHTML=[['today','sun','Today'],['upcoming','calendar','Upcoming'],['notes','notes','Notes'],['me','user','Me']].map(([n,i,l])=>`<button data-tab="${n}" class="${lit(n)?'on':''}">${icon(i)}${l}</button>`).join('');
+ $('tb').innerHTML=[['today','sun','Today'],['upcoming','calendar','Upcoming'],['notes','notes','Notes'],['me','user','Me']].map(([n,i,l])=>`<button data-tab="${n}" class="${lit(n)?'on':''}">${l}</button>`).join('');
  openRow=null;renderToday();renderUpcoming();renderNotes();renderMe();fog()}
 wideMq.addEventListener('change',render);
 
